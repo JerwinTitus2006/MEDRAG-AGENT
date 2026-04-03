@@ -1,11 +1,11 @@
 from langchain_community.document_loaders import PyPDFLoader, DirectoryLoader
-from langchain_ollama import OllamaLLM
+from langchain_ollama import ChatOllama
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain.chains.combine_documents import create_stuff_documents_chain
-from langchain.chains import create_history_aware_retriever, create_retrieval_chain
+from langchain_classic.chains.combine_documents import create_stuff_documents_chain
+from langchain_classic.chains import create_history_aware_retriever, create_retrieval_chain
 from langchain_core.runnables.history import RunnableWithMessageHistory
 from langchain_community.chat_message_histories import ChatMessageHistory
 from langchain_core.chat_history import BaseChatMessageHistory
@@ -13,17 +13,16 @@ from langchain_community.utilities import WikipediaAPIWrapper
 from langchain_community.tools import WikipediaQueryRun
 from RAG.agent import AgentState, GradeQuestion, GradeDocuments
 from langchain_core.output_parsers import StrOutputParser
-from langchain_groq import ChatGroq
 from langgraph.graph import END, StateGraph
+import os
 
 class RAG_chatbot:
     def __init__(self):
-        # Initialize the LLaMA model
-        self.llm = OllamaLLM(model="hf.co/sathvik123/llama3-ChatDoc")
+        model_name = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
 
-        # for agent
-        groq_key = "Groq_KEY"
-        self.groq_llm=ChatGroq(groq_api_key=groq_key, model_name="Gemma2-9b-It")
+        # Use the local Ollama model for both generation and routing.
+        self.llm = ChatOllama(model=model_name)
+        self.agent_llm = ChatOllama(model=model_name)
 
         api_wrapper=WikipediaAPIWrapper(top_k_results=1,doc_content_chars_max=1500)
         self.wiki_query=WikipediaQueryRun(api_wrapper=api_wrapper)
@@ -141,7 +140,7 @@ class RAG_chatbot:
             ]
         )
 
-        structured_llm = self.groq_llm.with_structured_output(GradeQuestion)
+        structured_llm = self.agent_llm.with_structured_output(GradeQuestion)
         query_router = route_prompt | structured_llm
 
         result = query_router.invoke({"question": question})
@@ -179,7 +178,7 @@ class RAG_chatbot:
             ]
         )
 
-        structured_llm = self.groq_llm.with_structured_output(GradeDocuments)
+        structured_llm = self.agent_llm.with_structured_output(GradeDocuments)
         grader = grade_prompt | structured_llm
 
         scores = []
@@ -211,7 +210,7 @@ class RAG_chatbot:
                 ),
             ]
         )
-        question_rewriter = re_write_prompt | self.groq_llm | StrOutputParser()
+        question_rewriter = re_write_prompt | self.agent_llm | StrOutputParser()
         output = question_rewriter.invoke({"question": question})
         state["question"] = output
         return state

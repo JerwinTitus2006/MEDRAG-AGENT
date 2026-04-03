@@ -77,6 +77,47 @@ Built an advanced medical assistant chatbot using a fine-tuned LLaMA-3.1-8B mode
 
 ---
 
+## Run Commands (After Shutdown)
+
+Use the following commands on Windows PowerShell.
+
+### 1) Start backend (Terminal 1)
+
+```powershell
+Set-Location "C:\Users\Jerwin titus\Desktop\MedRAG\Agentic-RAG"
+D:/python/python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+### 2) Build frontend (Terminal 2, only after frontend code changes)
+
+```powershell
+Set-Location "C:\Users\Jerwin titus\Desktop\MedRAG\Agentic-RAG\frontend"
+npm run build
+```
+
+### 3) Start frontend (Terminal 2)
+
+```powershell
+Set-Location "C:\Users\Jerwin titus\Desktop\MedRAG\Agentic-RAG\frontend\dist"
+D:/python/python.exe -m http.server 4173 --bind 127.0.0.1
+```
+
+### 4) Open app
+
+```text
+http://127.0.0.1:4173
+```
+
+### 5) If backend port 8000 is busy, run this before step 1
+
+```powershell
+Get-NetTCPConnection -LocalPort 8000 -State Listen |
+Select-Object -ExpandProperty OwningProcess -Unique |
+ForEach-Object { Stop-Process -Id $_ -Force }
+```
+
+---
+
 ## Results
 
 - **Model Performance**: Achieved a **0.29 ROUGE1 score** with fine-tuned LLaMA 3.1.
